@@ -2,7 +2,7 @@
  * alltradingapi — JavaScript/TypeScript SDK for the All Trading API.
  *
  * Independent, unofficial API provider. Not affiliated with, endorsed by, or
- * connected to Quotex. This SDK provides market data only; it cannot place
+ * connected to Quotex, Pocket Option or Binolla. This SDK provides market data only; it cannot place
  * trades and is not financial advice.
  *
  * Quick start:
@@ -13,25 +13,34 @@
  * const ata = new Client({ apiKey: "ap_..." });
  * const candles = await ata.candles("EURUSD_otc");
  * console.log(candles[candles.length - 1].close);
+ * console.log((await ata.pocket.analyzer("EURUSD_otc")).side);
  * ata.close();
  * ```
  */
 
 export { VERSION as __version } from "./version.js";
 export { AsyncClient, Client } from "./client.js";
+export { BROKERS, Broker } from "./brokers.js";
+export type { BrokerAssetsOptions, BrokerName, BrokerSavedOptions } from "./brokers.js";
 export type {
+  AnalysisOptions,
+  AnalyzerOptions,
   AssetsOptions,
+  BrokerCandleOptions,
   CandleOptions,
   ClientOptions,
+  FutureOptions,
   ResultOptions,
   ScreenshotOptions,
   SavedOptions,
   ScanOptions,
+  SignalOptions,
 } from "./client.js";
 export {
   ALLError,
   AuthenticationError,
   ConfigurationError,
+  MaintenanceError,
   NotFoundError,
   PermissionDeniedError,
   RateLimitError,
@@ -48,9 +57,14 @@ export { setLogLevel, logger } from "./logging.js";
 export type { LogLevel, Logger } from "./logging.js";
 export {
   APIObject,
+  Analysis,
   Asset,
   Candle,
+  FutureSignal,
+  FutureSignals,
+  ImageCheck,
   SavedCandles,
+  TimeframeInfo,
   TradeOutcome,
   TradeResult,
   coerceOutcome,

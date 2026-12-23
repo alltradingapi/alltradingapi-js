@@ -107,6 +107,30 @@ export class UpstreamError extends ServerError {
   override code = "upstream_error";
 }
 
+/**
+ * HTTP 503 while the API is switched off for maintenance.
+ *
+ * Not retried automatically; `retryAfter` says when to try again.
+ */
+export class MaintenanceError extends ServerError {
+  override code = "maintenance";
+  retryAfter: number | null;
+
+  constructor(
+    message: string,
+    opts: {
+      retryAfter?: number | null;
+      status?: number | null;
+      payload?: RecordLike | null;
+      url?: string | null;
+      requestId?: string | null;
+    } = {},
+  ) {
+    super(message, opts);
+    this.retryAfter = opts.retryAfter ?? null;
+  }
+}
+
 /** Network-level failure: DNS, TCP, TLS. */
 export class TransportError extends ALLError {
   override code = "transport_error";
@@ -161,6 +185,17 @@ interface MappedError {
   hint: string;
   ctor: ErrorCtor<ALLError>;
   retryAfter?: boolean;
+}
+
+/** True for the API's planned-maintenance answer. */
+export function isMaintenance(status: number, body: Buffer | string): boolean {
+  if (status !== 503) return false;
+  try {
+    const decoded = JSON.parse(body.toString("utf-8")) as RecordLike | null;
+    return decoded?.["maintenance"] === true;
+  } catch {
+    return false;
+  }
 }
 
 /** Map an HTTP response to the matching SDK error. */
@@ -230,6 +265,10 @@ export function errorFromResponse(
         "Unknown route (404). The server exposes pretty routes only " +
         "(e.g. /qx_candles); direct /api/*.php URLs are blocked by design.",
     },
+    422: {
+      ctor: ValidationError,
+      hint: "The API could not use this request (422). Check the asset symbol and values.",
+    },
     429: {
       ctor: RateLimitError,
       hint:
@@ -246,6 +285,13 @@ export function errorFromResponse(
         "persists, the feed itself is down — try again shortly.",
     },
   };
+
+  if (isMaintenance(status, body)) {
+    return new MaintenanceError(msg("The API is under maintenance (503). Try again later."), {
+      ...base,
+      retryAfter,
+    });
+  }
 
   if (table[status]) {
     const entry = table[status];

@@ -1,7 +1,7 @@
 {
   "name": "alltradingapi",
   "version": "1.0.0",
-  "description": "Quotex candles, assets, saved candles, candle history, chart images and trade result checks - zero dependencies, TypeScript.",
+  "description": "Quotex, Pocket Option and Binolla candles, assets, saved candles, chart images, result checks, signals and market analysis - zero dependencies, TypeScript.",
   "license": "MIT",
   "author": "All Trading API <admin@alltradingapi.com>",
   "homepage": "https://alltradingapi.com",
@@ -14,6 +14,8 @@
   },
   "keywords": [
     "quotex",
+    "pocket-option",
+    "binolla",
     "trading",
     "api",
     "binary-options",

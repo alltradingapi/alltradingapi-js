@@ -2,6 +2,8 @@
  * Small shared helpers. Kept dependency-free and boring on purpose.
  */
 
+import { ASSET_PATTERNS } from "./config.js";
+
 export const REDACTED = "***";
 const SECRET_QUERY_KEYS_RE = /([?&])(key|api_key|apikey|token)=([^&]+)/gi;
 const BEARER_RE = /bearer\s+[ap0-9a-z_]+/gi;
@@ -28,9 +30,12 @@ export function normalizeAsset(asset: string): string {
   return asset.trim();
 }
 
-/** True when `asset` matches the server's documented symbol regex. */
-export function isValidAsset(asset: string): boolean {
-  return ASSET_RE.test(normalizeAsset(asset));
+/** True when `asset` matches the broker's documented symbol regex. */
+export function isValidAsset(
+  asset: string,
+  broker: keyof typeof ASSET_PATTERNS = "quotex",
+): boolean {
+  return new RegExp(ASSET_PATTERNS[broker]).test(normalizeAsset(asset));
 }
 
 /** True for `HH:MM` / `HH:MM:SS` clock strings. */

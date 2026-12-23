@@ -31,6 +31,7 @@ import {
   TimeoutError,
   TransportError,
   errorFromResponse,
+  isMaintenance,
 } from "./errors.js";
 import { httpDebugLine, logger } from "./logging.js";
 import type { QueryParam } from "./types.js";
@@ -247,7 +248,10 @@ export class Transport {
       if (status < 400) return response;
 
       // Error statuses are mapped to SDK errors; some are retried.
-      if (this._shouldRetryStatus(verb, status, attempt, postRetriesUsed)) {
+      if (
+        !isMaintenance(status, response.content) &&
+        this._shouldRetryStatus(verb, status, attempt, postRetriesUsed)
+      ) {
         postRetriesUsed += 1;
         lastError = null;
         await this._sleepBackoff(attempt, response.header("retry-after"));

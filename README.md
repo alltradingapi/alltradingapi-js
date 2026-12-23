@@ -5,8 +5,9 @@
 # alltradingapi
 
 JavaScript/TypeScript client for the [All Trading API](https://alltradingapi.com) —
-candles, assets, saved candles, candle history, chart images and trade result
-checks for Quotex. The Node sibling of
+candles, assets, saved candles, candle history, chart images, trade result
+checks, signals and market analysis for Quotex, Pocket Option and Binolla. The
+Node sibling of
 [`alltradingapi-python`](https://github.com/alltradingapi/alltradingapi-python).
 
 - Zero dependencies — Node built-ins only, ESM + CJS, ships TypeScript types
@@ -61,10 +62,56 @@ ata.close();
 | `ata.saved(asset)` | `/qx_saved` | saved candles from the archive |
 | `ata.screenshot(asset)` | `/qx_ss_pro_v2` | chart image as PNG bytes |
 | `ata.result(asset, { time, direction })` | `/qx_result` | trade result check |
+| `ata.timeframes()` | `/qx_timeframes` | timeframes the saved candles come in |
+| `ata.signal(asset)` | `/qx_signal` | next-candle direction |
+| `ata.analyzer(asset)` | `/qx_analyzer_v4` | market read; `version: "v3"`, `"v5"` or `"v6"` for the others |
+| `ata.marketTrend(asset)` | `/qx_market_trend` | trend, support/resistance, safety |
+| `ata.future({ startTime, endTime })` | `/qx_future` | upcoming entries in a time window |
+| `ata.check(image)` | `/qx_check` | the asset shown in a chart image |
 
 Common options: `timeframe` (`5s`…`4h`), `timezone` (`"-3"`, `"UTC"`,
 `"Asia/Dhaka"`, …), `hours` (1–24), `count` (1–1000 for saved candles).
 Invalid values raise `ValidationError` before any request is sent.
+
+## Pocket Option and Binolla
+
+The same calls work for two more brokers, through `ata.pocket` (`/po_*`) and
+`ata.binolla` (`/bi_*`):
+
+```js
+await ata.pocket.candles("#AAPL", { hours: 1 }); // Pocket Option stocks start with #
+await ata.binolla.saved("EURUSD_otc", { count: 200 });
+(await ata.pocket.analyzer("EURUSD_otc")).side;  // "call", "put" or null
+```
+
+They have `assets`, `candles`, `history`, `saved`, `timeframes`, `screenshot`,
+`result`, `analyzer` (v4), `marketTrend` and `scan`. `signal`, `future`,
+`check` and the other analyzer versions are for Quotex only.
+
+## Signals and analysis
+
+```js
+const signal = await ata.signal("EURUSD_otc", { timeframe: "1m" });
+if (signal.success) console.log(signal.direction, signal.confidence, signal.reason);
+else console.log(signal.message); // e.g. the asset is closed
+
+const trend = await ata.marketTrend("EURUSD_otc", { timeframes: ["1m", "5m", "15m"] });
+console.log(trend.side, trend.raw); // the full analysis is all there
+
+const window = await ata.future({
+  startTime: "06:00",
+  endTime: "08:00",
+  assets: ["EURUSD_otc", "USDBDT_otc"],
+});
+for (const entry of window.signals) {
+  console.log(entry.asset, entry.entryTime, entry.mainDirection);
+}
+
+const found = await ata.check("screenshot.png"); // image bytes work too
+console.log(found.asset);
+```
+
+A signal is a reading of past prices, not a promise about the next candle.
 
 ## Saving a chart image
 
@@ -75,12 +122,18 @@ const png = await ata.screenshot("EURUSD_otc", { timeframe: "1m" });
 await writeFile("chart.png", png); // real PNG, 1200x680, returned by the API
 ```
 
+Drawing options: `theme` (`"1"`–`"6"`), `ema`, `emaPeriod`, `channel`, `snr`,
+`patterns`, `pattern`, `ptarget`, `zigzag` and its `zz…` settings.
+
 ## Result check
 
 ```js
 const outcome = await ata.result("EURUSD_otc", { time: "20:00", direction: "call", mtg: 1 });
 console.log(outcome.result); // "win" / "lose" / "refund" / "pending" / ...
 console.log(outcome.won);    // true for win / win1 / win2
+
+// an older day, looked up in the saved candles
+await ata.result("EURUSD_otc", { date: "2026-12-01", time: "20:00", direction: "call" });
 ```
 
 ## Fan-out scan
@@ -117,9 +170,25 @@ Keys are sent as a bearer header by default. Resolution order:
 3. `new Client({ keys: { default: "ap_..." } })`
 4. `new Client({ apiKey: "ap_..." })`
 5. `ATA_API_KEY` environment variable
-6. per-product `ATA_KEY_QUOTEX_QUOTES`, `ATA_KEY_QUOTEX_ASSETS`, etc.
+6. per-product `ATA_KEY_QUOTEX_QUOTES`, `ATA_KEY_POCKET_SAVED`, etc.
+
+Product ids are the broker name plus the API: `quotex-`, `pocket-` or
+`binolla-` followed by `assets`, `quotes` (candles), `realtime` (history),
+`saved`, `timeframes`, `screenshots`, `results`, `analyzer-v4` or
+`market-trend`. Quotex also has `signals`, `future`, `check`, `analyzer` (v3),
+`analyzer-v5` and `analyzer-v6`. The timeframe list also works with the
+saved-candles key.
 
 Use `authMode: "query"` if you prefer `?key=` in the URL instead.
+
+## User-Agent
+
+Every request sends a `User-Agent` header. By default it is a real browser
+string, picked at random for each request. To send your own fixed one:
+
+```js
+const ata = new Client({ userAgent: "my-app/1.0" });
+```
 
 ## Errors and retries
 
@@ -145,6 +214,13 @@ try {
 Every error carries `.status`, `.message`, `.payload` and a redacted `.url`.
 API keys never appear in error text or URLs.
 
+While the API is switched off for maintenance (503) you get a
+`MaintenanceError` at
+once, without retries; `.retryAfter` says how many seconds to wait.
+
+Requests time out after 30 seconds; analyzers get 60 and the image check 190.
+`new Client({ timeout })` sets one limit for everything.
+
 ## Staying up to date
 
 The client checks the npm registry once per process and refuses to run if a
@@ -161,12 +237,13 @@ Escape hatches: `ATA_UPDATE_POLICY=off`, `ATA_SKIP_UPDATE=1`,
 ## More examples
 
 See the [examples/](examples/) folder: quickstart, candle history with a
-sparkline, and chart images with async scanning.
+sparkline, chart images with async scanning, and signals for three brokers.
 
 ## License & disclaimer
 
 MIT — see [LICENSE](LICENSE). © 2026 All Trading API.
 
 Independent, unofficial API. Not affiliated with, endorsed by, or connected
-to Quotex. Trading involves substantial risk. This SDK provides market data
-only — it cannot place trades and is not financial advice.
+to Quotex, Pocket Option or Binolla. Trading involves substantial risk. This
+SDK provides market data and analysis only — it cannot place trades and is not
+financial advice.

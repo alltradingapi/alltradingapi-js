@@ -19,6 +19,9 @@ export const NPM_PACKAGE = "alltradingapi";
 // ---------------------------------------------------------------------------
 export const DEFAULT_TIMEOUT = 30.0; // read timeout, seconds
 export const DEFAULT_CONNECT_TIMEOUT = 10.0; // connect timeout, seconds
+export const ANALYSIS_TIMEOUT = 60.0; // analyzers, market trend and future signals work longer
+export const CHECK_TIMEOUT = 190.0; // reading a chart image can take minutes
+export const MAX_IMAGE_BYTES = 20 * 1024 * 1024; // upload limit of the image check
 export const DEFAULT_MAX_RETRIES = 2; // extra attempts after the first
 export const DEFAULT_BACKOFF_FACTOR = 0.5; // seconds, exponential with full jitter
 export const DEFAULT_RETRY_STATUSES = [429, 500, 502, 503, 504];
@@ -58,14 +61,46 @@ export const PRODUCTS = [
   "quotex-quotes",
   "quotex-realtime",
   "quotex-saved",
+  "quotex-timeframes",
   "quotex-screenshots",
   "quotex-results",
+  "quotex-signals",
+  "quotex-future",
+  "quotex-check",
+  "quotex-analyzer",
+  "quotex-analyzer-v4",
+  "quotex-analyzer-v5",
+  "quotex-analyzer-v6",
+  "quotex-market-trend",
+  "pocket-assets",
+  "pocket-quotes",
+  "pocket-realtime",
+  "pocket-saved",
+  "pocket-timeframes",
+  "pocket-screenshots",
+  "pocket-results",
+  "pocket-analyzer-v4",
+  "pocket-market-trend",
+  "binolla-assets",
+  "binolla-quotes",
+  "binolla-realtime",
+  "binolla-saved",
+  "binolla-timeframes",
+  "binolla-screenshots",
+  "binolla-results",
+  "binolla-analyzer-v4",
+  "binolla-market-trend",
 ] as const;
 
 export type Product = (typeof PRODUCTS)[number];
 
 // Asset symbols are validated before any request is made.
 export const ASSET_PATTERN = "^[A-Za-z0-9_]{2,40}$";
+export const ASSET_PATTERNS = {
+  quotex: ASSET_PATTERN,
+  pocket: "^#?[A-Za-z0-9_]{2,40}$", // stocks look like #AAPL
+  binolla: "^[A-Za-z0-9_][A-Za-z0-9_.]{1,39}$", // some look like 0700.HK_otc
+} as const;
 
 export const TIMEFRAME_LABELS = [
   "5s",
