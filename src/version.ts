@@ -3,4 +3,4 @@
  *
  * Mirrored in `package.json`; `tests/packaging.test.ts` asserts both match.
  */
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";

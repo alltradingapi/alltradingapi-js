@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://cdn.jsdelivr.net/gh/alltradingapi/alltradingapi-js@v1.0.0/assets/hero.svg" alt="All Trading API" width="100%">
+  <img src="https://cdn.jsdelivr.net/gh/alltradingapi/alltradingapi-js@v1.1.0/assets/hero.svg" alt="All Trading API" width="100%">
 </p>
 
 # alltradingapi
@@ -17,7 +17,7 @@ Node sibling of
 
 | | |
 |---|---|
-| [![npm](https://img.shields.io/npm/v/alltradingapi.svg?v=1.0.0)](https://www.npmjs.com/package/alltradingapi) | [![Node](https://img.shields.io/node/v/alltradingapi.svg?v=1.0.0)](https://www.npmjs.com/package/alltradingapi) |
+| [![npm](https://img.shields.io/npm/v/alltradingapi.svg?v=1.1.0)](https://www.npmjs.com/package/alltradingapi) | [![Node](https://img.shields.io/node/v/alltradingapi.svg?v=1.1.0)](https://www.npmjs.com/package/alltradingapi) |
 | [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE) | |
 
 ## Install

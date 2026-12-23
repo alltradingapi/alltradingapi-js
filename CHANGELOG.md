@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-23
+
 ### Added
 
 - Pocket Option and Binolla: `ata.pocket` and `ata.binolla` with assets, candles,
@@ -61,3 +63,5 @@ Initial release — the Node/TypeScript sibling of
 - `scan()` fan-out helper with per-asset error isolation
 - 85 tests against a real local HTTP fixture server; dual ESM/CJS build with
   bundled TypeScript declarations
+
+[1.1.0]: https://github.com/alltradingapi/alltradingapi-js/releases/tag/v1.1.0
