@@ -62,7 +62,9 @@ jobs:
       #   workflow: release.yml  environment: npm
       - name: Publish to npm
         if: steps.guard.outputs.published == 'true'
-        run: npm publish --provenance --access public
+        # The build job already ran lint, tests and build on this commit, and this
+        # job has no node_modules, so prepublishOnly must not run again here.
+        run: npm publish --provenance --access public --ignore-scripts
 
   github-release:
     name: GitHub release
@@ -77,7 +79,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           {
-            echo "Quotex candles, assets, saved candles, candle history, chart images and trade result checks."
+            echo "Quotex, Pocket Option and Binolla market data, signals and analysis."
+            echo
+            echo "What changed: https://github.com/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md"
             echo
             echo "- Zero dependencies, Node built-ins only"
             echo "- ESM + CJS, TypeScript types included"
@@ -85,4 +89,7 @@ jobs:
             echo
             echo "Install: npm install alltradingapi"
           } > notes.md
-          gh release create "$GITHUB_REF_NAME" --title "alltradingapi $GITHUB_REF_NAME" --notes-file notes.md
+          # Named after the package version, so a manual run from main works too.
+          TAG="v$(node -p "require('./package.json').version")"
+          gh release view "$TAG" >/dev/null 2>&1 && exit 0
+          gh release create "$TAG" --verify-tag --title "alltradingapi $TAG" --notes-file notes.md
